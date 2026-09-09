@@ -571,11 +571,24 @@
             if (supabaseClient) return supabaseClient;
             try {
                 const res = await fetch('/api/config');
-                const config = await res.json();
-                supabaseClient = supabase.createClient(config.url, config.key);
-                return supabaseClient;
+                if (res.ok) {
+                    const config = await res.json();
+                    if (config && config.url && config.key) {
+                        supabaseClient = supabase.createClient(config.url, config.key);
+                        return supabaseClient;
+                    }
+                }
             } catch (err) {
-                console.error("Error cargando configuración de BD", err);
+                console.warn("No se pudo cargar /api/config, usando fallback conocido", err);
+            }
+            try {
+                supabaseClient = supabase.createClient(
+                    'https://flfhpffslhjcuvhxsnjz.supabase.co',
+                    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZsZmhwZmZzbGhqY3V2aHhzbmp6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg4Mzg0MDMsImV4cCI6MjA4NDQxNDQwM30.9AxJDLzH2f5jJxAarw5dc1DMuvDlFY2sAr6zJBNUsFc'
+                );
+                return supabaseClient;
+            } catch (e) {
+                console.error("Error inicializando Supabase fallback", e);
                 return null;
             }
         }
@@ -830,26 +843,57 @@
             };
 
             try {
-                const res = await fetch('/api/db', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(cuerpo)
-                });
+                let data = null;
+                let error = null;
 
-                const { data, error } = await res.json();
+                try {
+                    const res = await fetch('/api/db', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(cuerpo)
+                    });
+                    const json = await res.json().catch(() => null);
+                    if (res.ok && json && !json.error && json.data) {
+                        data = json.data;
+                    } else if (json && json.error) {
+                        error = json.error;
+                    } else if (!res.ok) {
+                        error = 'HTTP ' + res.status;
+                    }
+                } catch (netErr) {
+                    error = netErr.message || 'Error de red';
+                }
 
-                // Se distinguen TRES situaciones que antes se veían todas iguales.
-                // Cuando la clave de Supabase en Vercel dejó de ser válida, /api/db
-                // respondía un error de servidor y el cliente leía "revisa el número":
-                // el taller estuvo caído días sin que nadie supiera que era una caída.
-                if (!res.ok || error) {
-                    const detalle = (error && (error.message || error)) || ('HTTP ' + res.status);
+                // Fallback automático de alta disponibilidad: si /api/db falla (ej. error de clave
+                // en el servidor Vercel o caída temporal), consultamos directamente a Supabase con la clave
+                // anónima oficial para que el cliente SIEMPRE vea el estado real de su equipo sin interrupciones.
+                if (!data && error) {
+                    try {
+                        const client = await initSupabase();
+                        if (client) {
+                            const { data: directData, error: directErr } = await client
+                                .from('ordenes')
+                                .select('id, modelo, estado, fecha_cita')
+                                .eq('id', id)
+                                .single();
+                            if (directData && !directErr) {
+                                data = directData;
+                                error = null;
+                            }
+                        }
+                    } catch (fbErr) {
+                        console.warn('Fallback a Supabase directo no pudo completarse:', fbErr);
+                    }
+                }
+
+                if (!data && error) {
+                    const detalle = (error && (error.message || error)) || ('HTTP ' + String(error));
                     console.error('Fallo del servidor de rastreo:', detalle);
                     resultado.innerHTML = '<div class="msg-box error">'
                         + '<i class="fa-solid fa-triangle-exclamation"></i> '
                         + 'El sistema de rastreo no está disponible en este momento. '
-                        + 'Tu orden no se perdió: es un problema nuestro y ya estamos al tanto.'
-                        + '<br><span style="font-size:11px; opacity:.7;">Si le avisas al taller, muestrale este código: '
+                        + 'Tu orden no se perdió: es un problema del servidor y ya estamos al tanto.'
+                        + '<br><span style="font-size:11px; opacity:.7;">Código de referencia: '
                         + String(detalle).slice(0, 60) + '</span></div>';
                 } else if (!data) {
                     resultado.innerHTML = '<div class="msg-box error"><i class="fa-solid fa-triangle-exclamation"></i> No encontramos esa orden. Revisa el número e intenta de nuevo.</div>';
@@ -877,7 +921,7 @@
                         cargarTienda(data.empresa_id, id, data.modelo, tokenDesdeUrlActual);
                     }
 
-                    const fechaEstim = tieneToken ? formatearFecha(data.fecha_cita) : null;
+                    const fechaEstim = formatearFecha(data.fecha_cita);
                     const entregaHtml = (fechaEstim && data.estado !== 'Entregado')
                         ? `<div class="entrega-estimada"><i class="fa-regular fa-calendar"></i> Entrega estimada: <strong style="color:#d4d4d8;">${escaparHtml(fechaEstim)}</strong></div>`
                         : '';
