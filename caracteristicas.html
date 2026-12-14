@@ -412,7 +412,7 @@
             var todosIgual = repartidores.every(function (r) { return r.precio_promo === primero; });
             var promo = document.getElementById('texto-promo');
             if (todosIgual && precioLista && primero && primero < precioLista) {
-                promo.textContent = 'Con el código de quien te la dio, la anualidad te queda en '
+                promo.textContent = 'Con el código de quien te la dio, tu licencia completa te queda en '
                                   + soles(primero) + ' en vez de ' + soles(precioLista) + '.';
             }
 

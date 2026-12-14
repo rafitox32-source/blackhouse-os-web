@@ -123,12 +123,10 @@ function coordenada(valor, tope) {
   return (Number.isFinite(n) && n >= -tope && n <= tope) ? n : null;
 }
 
-// --- PRECIO DE LISTA DE LA ANUALIDAD (migracion 030) ---
-// No hay tabla de precios en esta base: los S/400 viven en la documentacion comercial y
-// aca. Es el unico lugar del codigo donde esta el precio, y de el sale el precio
-// promocional que ve el cliente que llega con el codigo de un repartidor.
-// Si cambia el precio comercial, se cambia ACA. Con 400 y 25% de descuento -> S/300.
-const PRECIO_LISTA_ANUAL = 400;
+// --- PRECIO DE LISTA DE LA LICENCIA COMPLETA ---
+// Coincide con el precio único publicado en la web (S/ 300). De acá sale el precio
+// promocional que ve el cliente que llega con el código de un repartidor.
+const PRECIO_LISTA_ANUAL = 300;
 
 // Redondea a centimos para no arrastrar decimales largos (25% de 400 = 300 exacto, pero
 // un 33% de 400 daria 268.00000000000003 sin esto).
