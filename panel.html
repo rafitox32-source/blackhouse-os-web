@@ -108,6 +108,11 @@
                 <i class="fa-solid fa-cash-register w-5 transition"></i>
                 <span class="font-semibold text-sm">Ventas Móviles</span>
             </button>
+
+            <button id="nav-pagos-web" style="display:none;" onclick="switchTab('view-pagos-web', this)" class="nav-link w-full flex items-center gap-3 px-4 py-3 text-gray-400 hover:text-white hover:bg-white/5 border-l-3 border-transparent rounded-r-lg transition text-left">
+                <i class="fa-solid fa-qrcode w-5 transition text-bhGreen"></i>
+                <span class="font-semibold text-sm">Pagos Web y Créditos</span>
+            </button>
         </div>
 
         <div class="p-4 border-t border-gray-800/50" style="padding-bottom: calc(1rem + env(safe-area-inset-bottom));">
@@ -284,12 +289,12 @@
                         </div>
 
                         <div class="flex gap-4 flex-wrap">
-                            <button onclick="alert('Conectar pasarela de pago (Stripe/Culqi/MercadoPago)')" class="bg-bhPurple hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-xl transition shadow-lg shadow-bhPurple/20 flex items-center gap-2">
-                                <i class="fa-solid fa-credit-card"></i> Renovar Licencia
-                            </button>
-                            <button class="bg-transparent border border-gray-600 hover:border-gray-400 text-white font-bold py-3 px-6 rounded-xl transition">
-                                Ver Planes
-                            </button>
+                            <a href="index.html#precios" class="bg-bhPurple hover:bg-purple-700 text-white font-bold py-3 px-6 rounded-xl transition shadow-lg shadow-bhPurple/20 flex items-center gap-2">
+                                <i class="fa-solid fa-qrcode"></i> Renovar Mantenimiento (S/ 50)
+                            </a>
+                            <a href="index.html#precios" class="bg-transparent border border-gray-600 hover:border-gray-400 text-white font-bold py-3 px-6 rounded-xl transition">
+                                Ver Planes y Crédito
+                            </a>
                         </div>
                     </div>
 
@@ -546,6 +551,57 @@
             </div>
             <!-- FIN VISTA VENTAS MÓVILES -->
 
+            <!-- VISTA 6: PAGOS WEB Y CRÉDITOS (SOLO CASA MATRIZ / CREADOR) -->
+            <div id="view-pagos-web" class="view-panel space-y-6">
+                <div class="bg-bhCard border border-gray-800 rounded-2xl p-6 shadow-xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                    <div>
+                        <h2 class="text-2xl font-black text-white flex items-center gap-2"><i class="fa-solid fa-qrcode text-bhGreen"></i> Pagos Web, Capturas QR y Créditos</h2>
+                        <p class="text-sm text-gray-400 mt-1">Revisa las capturas enviadas desde la web, aprueba pagos únicos (S/ 300), cuotas semanales (S/ 100) y mantenimientos (S/ 50).</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <select id="filtro-pagos-web-estado" onchange="cargarPagosWeb()" class="bg-black/50 border border-gray-700 text-white text-xs rounded-lg px-3 py-2 outline-none">
+                            <option value="pendiente">🟡 Pendientes</option>
+                            <option value="aprobado">✅ Aprobados</option>
+                            <option value="rechazado">❌ Rechazados</option>
+                            <option value="">Todos</option>
+                        </select>
+                        <button onclick="cargarPagosWeb()" class="bg-bhPurple hover:bg-purple-700 text-white text-xs font-bold py-2 px-4 rounded-lg transition">🔄 Actualizar</button>
+                    </div>
+                </div>
+
+                <div class="bg-bhCard border border-gray-800 rounded-2xl shadow-xl overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm min-w-[760px]">
+                            <thead class="text-gray-500 uppercase tracking-wider bg-black/40 text-xs">
+                                <tr>
+                                    <th class="py-3 px-4 border-b border-gray-800">Fecha</th>
+                                    <th class="py-3 px-4 border-b border-gray-800">Taller / Cliente</th>
+                                    <th class="py-3 px-4 border-b border-gray-800">Plan / Cuota</th>
+                                    <th class="py-3 px-4 border-b border-gray-800">Monto</th>
+                                    <th class="py-3 px-4 border-b border-gray-800">Captura / Ref</th>
+                                    <th class="py-3 px-4 border-b border-gray-800">Estado / Licencia</th>
+                                    <th class="py-3 px-4 border-b border-gray-800">Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pagos-web-tbody" class="text-gray-300 divide-y divide-gray-800/50">
+                                <tr><td colspan="7" class="py-8 text-center text-gray-500">Cargando solicitudes...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal para ampliar captura -->
+            <div id="modal-ver-captura-pago" class="hidden fixed inset-0 z-[120] flex items-center justify-center p-4 bg-black/85" onclick="this.classList.add('hidden')">
+                <div class="relative max-w-lg w-full bg-bhCard border border-gray-700 rounded-2xl p-4" onclick="event.stopPropagation()">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="text-sm font-bold text-white">Captura del Comprobante</h3>
+                        <button onclick="document.getElementById('modal-ver-captura-pago').classList.add('hidden')" class="text-gray-400 hover:text-white text-lg">✕</button>
+                    </div>
+                    <img id="img-captura-ampliada" src="" class="w-full max-h-[75vh] object-contain rounded-xl bg-black">
+                </div>
+            </div>
+
         </div>
     </main>
 
@@ -617,6 +673,7 @@
             // Cargar datos según la vista
             if (tabId === 'view-monitor') cargarMonitorMovil();
             if (tabId === 'view-ventas-movil') cargarVentasMovil();
+            if (tabId === 'view-pagos-web') cargarPagosWeb();
         }
 
         function escaparHtml(txt) {
@@ -1146,8 +1203,105 @@
             }
         }
 
+        async function cargarPagosWeb() {
+            const tbody = document.getElementById('pagos-web-tbody');
+            const estado = document.getElementById('filtro-pagos-web-estado')?.value || '';
+            if (!tbody) return;
+            tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-gray-500">Cargando solicitudes...</td></tr>';
+            try {
+                const res = await fetch('/api/pagos', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('web_token') },
+                    body: JSON.stringify({ action: 'listar_solicitudes', estado })
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) throw new Error(json.error || 'Error cargando solicitudes');
+                const filas = json.filas || [];
+                if (!filas.length) {
+                    tbody.innerHTML = '<tr><td colspan="7" class="py-8 text-center text-gray-500">No hay solicitudes con ese filtro.</td></tr>';
+                    return;
+                }
+                const nombresPlan = {
+                    unico_300: 'Pago Único',
+                    credito_100: 'Crédito Semanal',
+                    mantenimiento_50: 'Mantenimiento Anual'
+                };
+                window._capturasPagosCache = {};
+                tbody.innerHTML = filas.map(f => {
+                    if (f.captura_url) window._capturasPagosCache[f.id] = f.captura_url;
+                    const fecha = f.creado_en ? new Date(f.creado_en).toLocaleString('es-PE') : '--';
+                    const cuotaTxt = f.plan === 'credito_100' ? ` (Cuota ${f.cuota_numero || 1}/3)` : '';
+                    const badgeEstado = f.estado === 'aprobado'
+                        ? '<span class="px-2 py-0.5 rounded-full text-xs bg-bhGreen/15 text-bhGreen font-bold">✅ Aprobado</span>'
+                        : (f.estado === 'rechazado'
+                            ? '<span class="px-2 py-0.5 rounded-full text-xs bg-red-500/15 text-red-400 font-bold">❌ Rechazado</span>'
+                            : '<span class="px-2 py-0.5 rounded-full text-xs bg-amber-500/15 text-amber-300 font-bold">🟡 Pendiente</span>');
+                    return `
+                        <tr class="hover:bg-white/5 transition">
+                            <td class="py-3 px-4 text-xs text-gray-400">${fecha}</td>
+                            <td class="py-3 px-4">
+                                <div class="font-bold text-white">${escaparHtml(f.taller_nombre)}</div>
+                                <div class="text-xs text-gray-400">📲 ${escaparHtml(f.telefono)} ${f.usuario ? '· @' + escaparHtml(f.usuario) : ''}</div>
+                            </td>
+                            <td class="py-3 px-4 text-xs text-gray-200">${nombresPlan[f.plan] || escaparHtml(f.plan)}${cuotaTxt}</td>
+                            <td class="py-3 px-4 font-bold text-bhGreen">S/ ${Number(f.monto || 0).toFixed(2)}</td>
+                            <td class="py-3 px-4 text-xs">
+                                ${f.captura_url ? `<button onclick="verCapturaPago(${f.id})" class="px-2.5 py-1 rounded-lg bg-bhPurple/20 text-purple-300 border border-bhPurple/40 hover:bg-bhPurple hover:text-white font-bold">🖼️ Ver captura</button>` : '<span class="text-gray-500">Pasarela</span>'}
+                                ${f.numero_operacion ? `<div class="text-[11px] text-gray-400 mt-1">Op: ${escaparHtml(f.numero_operacion)}</div>` : ''}
+                            </td>
+                            <td class="py-3 px-4 text-xs">
+                                ${badgeEstado}
+                                ${f.licencia_generada ? `<div class="font-mono text-[11px] text-purple-300 mt-1">${escaparHtml(f.licencia_generada)}</div>` : ''}
+                            </td>
+                            <td class="py-3 px-4 text-xs whitespace-nowrap">
+                                ${f.estado === 'pendiente' ? `
+                                    <button onclick="resolverPagoWeb(${f.id}, 'aprobar')" class="px-2.5 py-1 rounded-lg bg-bhGreen text-black font-bold mr-1">✅ Aprobar</button>
+                                    <button onclick="resolverPagoWeb(${f.id}, 'rechazar')" class="px-2.5 py-1 rounded-lg bg-red-500/20 text-red-300 border border-red-500/30 font-bold">❌</button>
+                                ` : '<span class="text-gray-500">—</span>'}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (e) {
+                tbody.innerHTML = `<tr><td colspan="7" class="py-8 text-center text-red-400">${escaparHtml(e.message)}</td></tr>`;
+            }
+        }
+
+        function verCapturaPago(id) {
+            const url = (window._capturasPagosCache || {})[id];
+            if (!url) return;
+            document.getElementById('img-captura-ampliada').src = url;
+            document.getElementById('modal-ver-captura-pago').classList.remove('hidden');
+        }
+
+        async function resolverPagoWeb(id, decision) {
+            const nota = decision === 'rechazar' ? (prompt('Motivo del rechazo (opcional):') || '') : '';
+            if (decision === 'aprobar' && !confirm('¿Confirmar aprobación? Se activará la licencia o los días correspondientes.')) return;
+            try {
+                const res = await fetch('/api/pagos', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + localStorage.getItem('web_token') },
+                    body: JSON.stringify({ action: 'resolver_solicitud', id, decision, nota_admin: nota })
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) throw new Error(json.error || 'Error procesando solicitud');
+                if (json.licencia_generada) {
+                    alert('✅ Pago aprobado. Licencia generada: ' + json.licencia_generada);
+                } else {
+                    alert('✅ Solicitud procesada correctamente.');
+                }
+                cargarPagosWeb();
+            } catch (e) {
+                alert('❌ ' + e.message);
+            }
+        }
+
         // --- INICIALIZAR TODO AL CARGAR ---
         document.addEventListener('DOMContentLoaded', function() {
+            if (Number(localStorage.getItem('web_empresa_id')) === 1 && localStorage.getItem('web_rol') === 'dueno') {
+                const navPagos = document.getElementById('nav-pagos-web');
+                if (navPagos) navPagos.style.display = 'flex';
+            }
             cargarKPIs();
             cargarGraficaReal();
             cargarAsistenciaReal();
